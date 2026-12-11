@@ -1078,5 +1078,406 @@ setInterval(()=>{
 },100);
 setInterval(()=>{if(!document.hidden)renderPotions()},1000);
 </script>
+"use strict";
+
+/*
+  Key Clicker expansion.
+  Install game-expansion.js beside index.html, then add this before </body>:
+  <script src="./game-expansion.js"></script>
+*/
+(() => {
+  const $ = id => document.getElementById(id);
+  const style = document.createElement("style");
+  style.textContent = `
+    .balance-stage{position:relative;isolation:isolate}
+    #microLeaderboard{
+      position:absolute;z-index:2;right:4px;top:3px;width:148px;padding:7px 9px;
+      text-align:left;border:1px solid #727cae;border-radius:11px;
+      background:#111526eF;box-shadow:0 5px 18px #0008;font-size:.72rem;
+      line-height:1.35;pointer-events:none
+    }
+    #microLeaderboard h3{margin:0 0 4px;font-size:.72rem;color:#ffe08a}
+    #microLeaderboard ol{margin:0;padding:0;list-style:none}
+    #microLeaderboard li{display:flex;justify-content:space-between;gap:5px;overflow:hidden}
+    #microLeaderboard li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #microLeaderboard li span:last-child{flex:none;font-variant-numeric:tabular-nums}
+    #orbitSection,#achievementsSection{margin-top:22px}
+    .orbit-layout{display:grid;grid-template-columns:minmax(170px,240px) 1fr;align-items:center;gap:20px}
+    .orbit-display{position:relative;display:grid;place-items:center;width:min(240px,65vw);aspect-ratio:1;margin:auto}
+    .orbit-core{position:absolute;inset:31%;display:grid;place-items:center;border-radius:50%;
+      background:#111526;border:1px solid #6976bb;text-align:center;font-size:.8rem;padding:8px}
+    .orbit-ring{position:absolute;inset:calc(var(--ring-index)*8%);border-radius:50%;
+      border:3px solid transparent;background:conic-gradient(#8aa4ff var(--orbit-progress),#ffffff18 0) border-box;
+      -webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);
+      -webkit-mask-composite:xor;mask-composite:exclude;transform:rotate(-90deg)}
+    .orbit-ring.full{background:conic-gradient(#77f3ce 100%,#ffffff18 0) border-box}
+    .orbit-ring.rotating{animation:orbitSpin var(--orbit-duration) linear infinite}
+    @keyframes orbitSpin{to{transform:rotate(270deg)}}
+    .orbit-buttons{display:grid;gap:9px}
+    .orbit-buttons button{width:100%}
+    .achievement-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .achievement-card{min-width:0;padding:12px;border:1px solid #414863;border-radius:12px;background:#22273b}
+    .achievement-card.unlocked{border-color:#77d8ac;background:linear-gradient(135deg,#183b37,#22273b)}
+    .achievement-card h3{margin:0 0 3px}
+    .achievement-card p{margin:2px 0;font-size:.9rem}
+    .achievement-status{font-size:.78rem;color:#ffe08a}
+    #orbitStatus,#achievementProgress{margin:8px 0}
+    @media(max-width:650px){
+      #microLeaderboard{right:-2px;top:0;width:125px;font-size:.64rem;padding:5px 7px}
+      #microLeaderboard h3{font-size:.66rem}
+      .orbit-layout{grid-template-columns:1fr}
+      .achievement-list{grid-template-columns:1fr}
+    }
+  `;
+  document.head.append(style);
+
+  if (typeof game === "undefined" || typeof eggs === "undefined" ||
+      typeof supabaseClient === "undefined" || typeof refresh === "undefined") {
+    console.error("Key Clicker expansion: expected game code was not found.");
+    return;
+  }
+
+  /* Nine extra eggs. Their power multipliers increase from tier to tier. */
+  const extraEggSpecs = [
+    ["Ember Egg","🔥",50000,4,["Cinder Cub","Ashen Owl","Flare Fox","Magma Ram","Blaze Tiger","Pyre Dragon"],["Sunforge Phoenix","🐉"]],
+    ["Tide Egg","🌊",250000,5,["Ripple Otter","Coral Crab","Tidal Wolf","Pearl Whale","Abyss Serpent","Monsoon Roc"],["Leviathan King","🐋"]],
+    ["Prism Egg","🔮",1250000,6,["Glimmer Moth","Prism Lynx","Crystal Stag","Shimmer Drake","Aurora Swan","Radiant Kirin"],["Spectrum Sovereign","🦄"]],
+    ["Thunder Egg","⚡",6250000,7,["Spark Mouse","Storm Hawk","Volt Panther","Thunder Elk","Tempest Bear","Skybreaker Dragon"],["Worldstorm Titan","🐲"]],
+    ["Ancient Egg","🗿",31250000,8,["Rune Tortoise","Relic Raven","Elder Fox","Glyph Golem","Sage Lion","Mythic Basilisk"],["Firstborn Guardian","🦕"]],
+    ["Dream Egg","💤",156250000,9,["Cloud Bunny","Dream Finch","Somnia Cat","Velvet Manta","Wishbound Stag","Slumber Dragon"],["Dreamweaver","🪽"]],
+    ["Eclipse Egg","🌑",781250000,10,["Dusk Bat","Shadow Lynx","Nightmare Wolf","Umbra Stag","Blackstar Raven","Eclipse Wyrm"],["Eternal Night","🌌"]],
+    ["Celestial Egg","🌠",3906250000,11,["Meteor Pup","Solar Crane","Lunar Tiger","Comet Whale","Astral Griffin","Heavenly Dragon"],["Celestial Crown","👑"]],
+    ["Origin Egg","💠",19531250000,12,["Origin Sprout","Genesis Fox","Firstlight Owl","Primordial Turtle","Everstar Lion","Origin Dragon"],["The First Star","✨"]]
+  ];
+  const petIcons=["🐾","🦉","🦊","🐏","🐅","🐉"];
+  const strongerOdds=[
+    [28,26,20,14,8,4],[24,25,21,15,10,5],[20,23,22,16,12,7],
+    [18,21,22,17,14,8],[15,20,22,18,16,9],[13,18,22,19,18,10],
+    [11,17,22,20,19,11],[9,16,22,21,20,12],[8,14,22,22,21,13]
+  ];
+  for (let i=0;i<extraEggSpecs.length;i++) {
+    const [name,icon,cost,power,petNames,secret]=extraEggSpecs[i];
+    eggs.push({
+      name,icon,cost,power,
+      odds:strongerOdds[i],
+      pets:petNames.map((petName,j)=>[petName,petIcons[j]]),
+      secret
+    });
+  }
+
+  /* A small leaderboard floats over the balance display. */
+  const balance=$("balance");
+  if(balance&&!$("microLeaderboard")){
+    const stage=document.createElement("div");
+    stage.className="balance-stage";
+    balance.parentNode.insertBefore(stage,balance);
+    stage.append(balance);
+    const box=document.createElement("aside");
+    box.id="microLeaderboard";
+    box.setAttribute("aria-label","Top five players");
+    box.innerHTML="<h3>🏆 Top 5</h3><ol><li>Loading…</li></ol>";
+    stage.append(box);
+  }
+  async function refreshMicroLeaderboard(){
+    const box=$("microLeaderboard");
+    if(!box)return;
+    const list=box.querySelector("ol");
+    if(!supabaseClient){
+      list.replaceChildren(Object.assign(document.createElement("li"),{textContent:"Offline"}));
+      return;
+    }
+    try{
+      const {data,error}=await supabaseClient.from("game_profiles")
+        .select("username,score").order("score",{ascending:false}).limit(5);
+      if(error)throw error;
+      list.replaceChildren();
+      if(!data?.length){
+        const li=document.createElement("li");li.textContent="No scores yet";list.append(li);return;
+      }
+      for(let i=0;i<data.length;i++){
+        const li=document.createElement("li");
+        const name=document.createElement("span");
+        const score=document.createElement("span");
+        name.textContent=`${i+1}. ${data[i].username||"Player"}`;
+        score.textContent=Number(data[i].score||0).toLocaleString();
+        li.append(name,score);list.append(li);
+      }
+    }catch(error){
+      console.warn("Mini leaderboard could not load:",error);
+      list.replaceChildren(Object.assign(document.createElement("li"),{textContent:"Unavailable"}));
+    }
+  }
+
+  /* Persist extra expansion progress in the existing browser/cloud save object. */
+  game.lifetimeEarned=Number(game.lifetimeEarned)||0;
+  game.orbitUnlocked=game.orbitUnlocked===true;
+  game.orbitUpgrades=game.orbitUpgrades||{speed:0,rings:0};
+  game.achievements=game.achievements||{};
+
+  const ACHIEVEMENTS=[
+    {id:"first_click",name:"First Spark",description:"Earn your first click.",bonus:"+2% key clicks",type:"key",value:.02,test:()=>game.clicks>=1||game.lifetimeEarned>=1},
+    {id:"one_thousand",name:"Pocketful of Clicks",description:"Hold 1,000 clicks at once.",bonus:"+3% idle clicks",type:"idle",value:.03,test:()=>game.clicks>=1000},
+    {id:"lifetime_million",name:"Million-Click Memory",description:"Earn 1,000,000 clicks over time.",bonus:"+5% key clicks",type:"key",value:.05,test:()=>game.lifetimeEarned>=1000000},
+    {id:"first_rebirth",name:"A New Beginning",description:"Complete one rebirth.",bonus:"+1 permanent click per second",type:"flat",value:1,test:()=>game.rebirthCount>=1},
+    {id:"five_rebirths",name:"Again and Again",description:"Complete five rebirths.",bonus:"+10% idle clicks",type:"idle",value:.10,test:()=>game.rebirthCount>=5},
+    {id:"five_pets",name:"Little Companions",description:"Collect five pets.",bonus:"+5% key clicks",type:"key",value:.05,test:()=>game.pets.length>=5},
+    {id:"twenty_pets",name:"A Whole Menagerie",description:"Collect twenty pets.",bonus:"+10% idle clicks",type:"idle",value:.10,test:()=>game.pets.length>=20},
+    {id:"six_eggs",name:"Egg Collector",description:"Hatch pets from six different eggs.",bonus:"+5% key and idle clicks",type:"both",value:.05,test:()=>new Set(game.pets.map(p=>p.eggName)).size>=6},
+    {id:"all_eggs",name:"Every Kind of Wonder",description:"Hatch a pet from all twelve eggs.",bonus:"+15% key clicks",type:"key",value:.15,test:()=>new Set(game.pets.map(p=>p.eggName)).size>=eggs.length},
+    {id:"arena",name:"Arena Champion",description:"Unlock the Ball Arena.",bonus:"+5% idle clicks",type:"idle",value:.05,test:()=>game.arcadeUnlocked},
+    {id:"orbit",name:"Into Orbit",description:"Unlock the revolving ring section.",bonus:"+10% key clicks",type:"key",value:.10,test:()=>game.orbitUnlocked},
+    {id:"five_rings",name:"Ring Builder",description:"Own five orbit rings.",bonus:"+10% key and idle clicks",type:"both",value:.10,test:()=>game.orbitUnlocked&&(game.orbitUpgrades.rings||0)>=4},
+    {id:"full_ring",name:"Perfect Circle",description:"Reach continuous full-ring mode.",bonus:"+25% key clicks",type:"key",value:.25,test:()=>game.orbitUnlocked&&(game.orbitUpgrades.speed||0)>=45}
+  ];
+  const MASTER_ACHIEVEMENT={
+    id:"all_achievements",name:"The Complete Collection",
+    description:"Unlock every other achievement.",
+    bonus:"+25% idle clicks and +5 permanent clicks per second",
+    type:"master",value:0,
+    test:()=>ACHIEVEMENTS.filter(a=>a.id!=="all_achievements").every(a=>game.achievements[a.id]===true)
+  };
+  ACHIEVEMENTS.push(MASTER_ACHIEVEMENT);
+
+  const oldApplyGameData=applyGameData;
+  applyGameData=function(saved){
+    oldApplyGameData(saved);
+    game.lifetimeEarned=Math.max(0,Number(saved?.lifetimeEarned)||0);
+    game.orbitUnlocked=saved?.orbitUnlocked===true;
+    game.orbitUpgrades={
+      speed:Math.max(0,Math.min(45,Math.floor(Number(saved?.orbitUpgrades?.speed)||0))),
+      rings:Math.max(0,Math.min(9,Math.floor(Number(saved?.orbitUpgrades?.rings)||0)))
+    };
+    const incoming=saved?.achievements&&typeof saved.achievements==="object"?saved.achievements:{};
+    game.achievements=Object.fromEntries(ACHIEVEMENTS.map(a=>[a.id,incoming[a.id]===true]));
+  };
+
+  /* Restore the expansion fields from an existing local save. */
+  try{
+    const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+    if(saved){
+      game.lifetimeEarned=Math.max(game.lifetimeEarned,Number(saved.lifetimeEarned)||0);
+      game.orbitUnlocked=saved.orbitUnlocked===true;
+      game.orbitUpgrades={
+        speed:Math.max(0,Math.min(45,Math.floor(Number(saved.orbitUpgrades?.speed)||0))),
+        rings:Math.max(0,Math.min(9,Math.floor(Number(saved.orbitUpgrades?.rings)||0)))
+      };
+      if(saved.achievements&&typeof saved.achievements==="object")
+        for(const achievement of ACHIEVEMENTS)
+          game.achievements[achievement.id]=saved.achievements[achievement.id]===true;
+    }
+  }catch{}
+
+  const oldCurrentPowers=currentPowers;
+  currentPowers=function(){
+    const powers=oldCurrentPowers();
+    let key=0,idle=0,flat=0;
+    for(const a of ACHIEVEMENTS){
+      if(game.achievements[a.id]!==true)continue;
+      if(a.type==="key"||a.type==="both")key+=a.value;
+      if(a.type==="idle"||a.type==="both")idle+=a.value;
+      if(a.type==="flat")flat+=a.value;
+      if(a.type==="master"){idle+=.25;flat+=5}
+    }
+    return {...powers,key:(powers.key+flat)*(1+key),idle:powers.idle*(1+idle)};
+  };
+
+  /* Achievement and orbit panels are inserted into the existing game page. */
+  const main=document.querySelector("main");
+  const footer=$("saveStatus");
+  const orbitSection=document.createElement("section");
+  orbitSection.id="orbitSection";
+  orbitSection.className="card";
+  orbitSection.innerHTML=`
+    <h2>🌀 Infinite Orbit</h2>
+    <p>Unlock for 10,000,000 clicks. Each completed revolution awards 25,000 clicks per ring level. Add rings to increase the reward. At maximum speed, the full ring pays continuously.</p>
+    <div id="orbitLocked" class="center">
+      <p>Unlock the revolving ring system.</p>
+      <button id="unlockOrbit" type="button">Unlock · 10,000,000 clicks</button>
+    </div>
+    <div id="orbitUnlocked" hidden>
+      <div class="orbit-layout">
+        <div class="orbit-display" id="orbitDisplay" aria-label="Revolving reward ring">
+          <div class="orbit-core" id="orbitCore">🌀<br>Orbit</div>
+        </div>
+        <div class="orbit-buttons">
+          <p id="orbitStatus">Each revolution earns clicks.</p>
+          <button id="upgradeOrbitSpeed" type="button"></button>
+          <button id="upgradeOrbitRings" type="button"></button>
+        </div>
+      </div>
+    </div>`;
+  const achievementSection=document.createElement("section");
+  achievementSection.id="achievementsSection";
+  achievementSection.className="card";
+  achievementSection.innerHTML=`
+    <h2>🏅 Achievements</h2>
+    <p>Each achievement grants a permanent bonus. Bonuses remain after rebirth.</p>
+    <p id="achievementProgress"></p>
+    <div class="achievement-list" id="achievementList"></div>`;
+  if(footer){
+    main.insertBefore(orbitSection,footer);
+    main.insertBefore(achievementSection,footer);
+  }else{
+    main.append(orbitSection,achievementSection);
+  }
+
+  function ringCount(){return game.orbitUnlocked?1+(game.orbitUpgrades.rings||0):0}
+  function ringReward(){const n=ringCount();return 25000*n*(n+1)/2}
+  function orbitFullSpeed(){return (game.orbitUpgrades.speed||0)>=45}
+  function revolutionSeconds(){return Math.max(.05,6*Math.pow(.86,game.orbitUpgrades.speed||0))}
+  function costSpeed(){return Math.ceil(100000*Math.pow(1.65,game.orbitUpgrades.speed||0))}
+  function costRing(){return Math.ceil(250000*Math.pow(2.1,game.orbitUpgrades.rings||0))}
+
+  function renderOrbit(){
+    if(!$("orbitSection"))return;
+    $("orbitLocked").hidden=game.orbitUnlocked;
+    $("orbitUnlocked").hidden=!game.orbitUnlocked;
+    $("unlockOrbit").disabled=game.orbitUnlocked||game.clicks<10000000;
+    if(!game.orbitUnlocked)return;
+    const display=$("orbitDisplay");
+    display.querySelectorAll(".orbit-ring").forEach(node=>node.remove());
+    const count=ringCount(),full=orbitFullSpeed();
+    for(let i=0;i<count;i++){
+      const ring=document.createElement("div");
+      ring.className=`orbit-ring ${full?"full":"rotating"}`;
+      ring.style.setProperty("--ring-index",String(i));
+      ring.style.setProperty("--orbit-duration",`${revolutionSeconds()}s`);
+      ring.style.setProperty("--orbit-progress",full?"100%":"78%");
+      display.insertBefore(ring,$("orbitCore"));
+    }
+    $("orbitCore").innerHTML=full?"✨<br>Continuous":"🌀<br>Orbit";
+    $("orbitStatus").textContent=full
+      ?`Full ring mode · continuous payout · ${fmt(ringReward()*20)} clicks/sec · ${count} rings`
+      :`${count} ring${count===1?"":"s"} · ${fmt(ringReward())} clicks/revolution · ${revolutionSeconds().toFixed(2)} sec/revolution`;
+    const speedLevel=game.orbitUpgrades.speed||0;
+    const ringLevel=game.orbitUpgrades.rings||0;
+    const speedButton=$("upgradeOrbitSpeed");
+    speedButton.textContent=full?`Speed maxed · Level ${speedLevel}/45`:`Upgrade speed · ${fmt(costSpeed())} clicks · Level ${speedLevel}/45`;
+    speedButton.disabled=full||game.clicks<costSpeed();
+    const ringButton=$("upgradeOrbitRings");
+    ringButton.textContent=ringLevel>=9?"Rings maxed · 10 total":`Add ring · ${fmt(costRing())} clicks · ${count} total`;
+    ringButton.disabled=ringLevel>=9||game.clicks<costRing();
+  }
+
+  function renderAchievements(){
+    const list=$("achievementList");
+    if(!list)return;
+    list.replaceChildren();
+    const unlocked=ACHIEVEMENTS.filter(a=>game.achievements[a.id]===true).length;
+    $("achievementProgress").textContent=`${unlocked} / ${ACHIEVEMENTS.length} completed`;
+    for(const a of ACHIEVEMENTS){
+      const done=game.achievements[a.id]===true;
+      const card=document.createElement("article");
+      card.className=`achievement-card${done?" unlocked":""}`;
+      const title=document.createElement("h3");
+      title.textContent=`${done?"✅":"🔒"} ${a.name}`;
+      const desc=document.createElement("p");desc.textContent=a.description;
+      const bonus=document.createElement("p");bonus.textContent=`Permanent reward: ${a.bonus}`;
+      const status=document.createElement("div");status.className="achievement-status";
+      status.textContent=done?"Completed":"Not completed yet";
+      card.append(title,desc,bonus,status);list.append(card);
+    }
+  }
+
+  function checkAchievements(){
+    let changed=false;
+    for(const a of ACHIEVEMENTS){
+      if(game.achievements[a.id]!==true&&a.test()){
+        game.achievements[a.id]=true;
+        changed=true;
+      }
+    }
+    if(changed){
+      saveGame();
+      renderEconomy();
+      renderAchievements();
+    }
+  }
+
+  const originalRefresh=refresh;
+  refresh=function(){
+    originalRefresh();
+    checkAchievements();
+    renderOrbit();
+    renderAchievements();
+  };
+
+  const originalAwardClicks=awardClicks;
+  awardClicks=function(base,countForRun=true){
+    const earned=Math.max(0,Number(base)*clickMultiplier());
+    originalAwardClicks(base,countForRun);
+    game.lifetimeEarned+=earned;
+    checkAchievements();
+    renderOrbit();
+    saveGame();
+  };
+
+  /* Trigger achievements for actions that do not award clicks directly. */
+  const originalHatchEgg=hatchEgg;
+  hatchEgg=async function(egg){await originalHatchEgg(egg);checkAchievements()};
+  const originalFusePets=fusePets;
+  fusePets=function(parents){originalFusePets(parents);checkAchievements()};
+
+  $("unlockOrbit").addEventListener("click",()=>{
+    if(game.orbitUnlocked||game.clicks<10000000)return;
+    game.clicks-=10000000;
+    game.orbitUnlocked=true;
+    game.orbitUpgrades={speed:0,rings:0};
+    checkAchievements();
+    refresh();
+    saveGame();
+  });
+  $("upgradeOrbitSpeed").addEventListener("click",()=>{
+    const cost=costSpeed();
+    if(!game.orbitUnlocked||orbitFullSpeed()||game.clicks<cost)return;
+    game.clicks-=cost;
+    game.orbitUpgrades.speed=(game.orbitUpgrades.speed||0)+1;
+    checkAchievements();refresh();saveGame();
+  });
+  $("upgradeOrbitRings").addEventListener("click",()=>{
+    const cost=costRing();
+    if(!game.orbitUnlocked||(game.orbitUpgrades.rings||0)>=9||game.clicks<cost)return;
+    game.clicks-=cost;
+    game.orbitUpgrades.rings=(game.orbitUpgrades.rings||0)+1;
+    checkAchievements();refresh();saveGame();
+  });
+
+  let lastOrbitTick=Date.now();
+  let orbitElapsed=0;
+  setInterval(()=>{
+    if(!game.orbitUnlocked)return;
+    const now=Date.now();
+    const elapsed=Math.min(1,(now-lastOrbitTick)/1000);
+    lastOrbitTick=now;
+    if(elapsed<=0)return;
+    if(orbitFullSpeed()){
+      awardClicks(ringReward()*20*elapsed);
+    }else{
+      orbitElapsed+=elapsed;
+      const period=revolutionSeconds();
+      let revolutions=0;
+      while(orbitElapsed>=period&&revolutions<100){
+        orbitElapsed-=period;
+        revolutions++;
+      }
+      if(revolutions)awardClicks(ringReward()*revolutions);
+    }
+    renderOrbit();
+  },50);
+
+  const originalRefreshLeaderboard=refreshLeaderboard;
+  refreshLeaderboard=async function(){
+    await originalRefreshLeaderboard();
+    await refreshMicroLeaderboard();
+  };
+
+  renderOrbit();
+  renderAchievements();
+  refreshMicroLeaderboard();
+  checkAchievements();
+  setInterval(refreshMicroLeaderboard,60000);
+  setInterval(()=>{renderOrbit();renderAchievements()},1000);
+})();
+
 </body>
 </html>
