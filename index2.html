@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Key Clicker</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;color:#f1f1ff;background:#10131f}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:radial-gradient(ellipse at top,#292e54,transparent 65%)}
+main{max-width:850px;margin:auto;padding:clamp(16px,4vw,32px);border:1px solid #394163;border-radius:24px;background:#191d2e}
+header,.center{text-align:center}
+h1{font-size:clamp(2rem,7vw,3.2rem);margin:0 0 6px}
+h2{font-size:1.35rem;margin:24px 0 8px}
+h3{font-size:1rem;margin:0 0 5px}
+p{color:#c4cbe5;margin:4px 0 10px}
+small,label,summary{color:#c4cbe5}
+#balance{display:block;font-size:clamp(3rem,13vw,5rem);font-weight:850;line-height:1.15;overflow-wrap:anywhere}
+button{font:inherit;font-weight:750;color:#10131f;background:#9ca7ff;border:0;border-radius:10px;padding:9px 14px;cursor:pointer}
+button:hover:not(:disabled){background:#bec5ff}
+button:disabled{opacity:.48;cursor:not-allowed}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffe498;outline-offset:3px}
+.stats,.controls,.tabs{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+.stats span{background:#2b304b;border-radius:9px;padding:4px 9px}
+.grid,.list{display:grid;gap:10px}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{min-width:0;padding:14px;border:1px solid #414863;border-radius:14px;background:#22273b}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.row p{margin:0}
+.egg{display:flex;flex-direction:column;align-items:stretch;gap:7px}
+.egg button{margin-top:auto}
+details ul{padding-left:20px;font-size:.9rem}
+summary{cursor:pointer}
+.musicbox{display:grid;justify-items:center;gap:8px;max-width:560px;margin:20px auto 0}
+.musicbox input[type=file]{max-width:100%;color:#c4cbe5}
+.musicbox input[type=range]{width:min(280px,70vw);accent-color:#a9b2ff}
+#trackName{text-align:center;overflow-wrap:anywhere}
+#playlist{display:grid;gap:6px;width:100%}
+.trackRow{display:flex;gap:6px}
+.trackButton{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;color:#e7e9ff;background:#2b304b}
+.trackButton.current{background:#575184;color:#fff}
+.removeTrack{padding-inline:10px;background:#c27387}
+.rarity-common{color:#d6dbed}.rarity-uncommon{color:#99e5ac}.rarity-rare{color:#88c6ff}
+.rarity-epic{color:#d9a8ff}.rarity-legendary{color:#ffca75}.rarity-mythic{color:#ff9bbe}.rarity-secret{color:#ffe27a}
+#arena{display:block;width:min(360px,82vw);aspect-ratio:1;border:2px solid #6873ad;border-radius:50%;background:#111526;margin:12px auto}
+#arenaUpgrades{margin-top:12px;text-align:left}
+#permanent .card{background:linear-gradient(135deg,#10274c,#143863);border-color:#32649c;box-shadow:inset 0 1px 0 #ffffff0d}
+#permanent .card h3{color:#d9eaff}
+#permanent .card p{color:#b8d1ef}
+#permanent button{color:#f3f8ff;background:#2862a0;border:1px solid #5792d1}
+#permanent button:hover:not(:disabled){background:#3478bb}
+#permanent button:disabled{background:#243c59;border-color:#38516d;color:#aabbd0}
+footer{margin-top:24px;color:#b0b8d4;text-align:center;font-size:.85rem}
+dialog{width:min(420px,92vw);text-align:center;color:inherit;background:#242039;border:1px solid #aa83e6;border-radius:20px;padding:24px}
+dialog::backdrop{background:#090b16df}
+#resultArt{display:block;font-size:4rem}
+[hidden]{display:none!important}
+#settingsButton{
+  position:fixed;top:12px;left:12px;z-index:15;width:44px;height:44px;padding:0;border-radius:12px;
+  display:grid;place-items:center;font-size:1.35rem;color:#fff;background:#3d8bd9;border:1px solid #a8ddff;box-shadow:0 3px 14px #0006
+}
+#settingsButton:hover{background:#56a7f1}
+#settingsPanel{
+  width:min(460px,94vw);max-height:88vh;overflow:auto;padding:0;border:2px solid #74c8ff;border-radius:22px;
+  color:#123455;background:linear-gradient(155deg,#fff 0%,#eaf8ff 48%,#c9eaff 100%);box-shadow:0 20px 70px #001a3c88
+}
+#settingsPanel::backdrop{background:#07182dcc;backdrop-filter:blur(4px)}
+.settings-content{padding:22px}
+.settings-content h2,.settings-content h3{color:#14578f}
+.settings-content p,.settings-content label{color:#234c70}
+.settings-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.settings-heading h2{margin:0}
+.settings-close{color:#fff;background:#287fc2}
+.setting-control{margin:14px 0;padding:14px;border:1px solid #9bd5f5;border-radius:14px;background:#ffffffc9}
+.setting-label{display:flex;justify-content:space-between;gap:12px;font-weight:750;color:#174d7d}
+.setting-control input[type=range]{display:block;width:100%;margin:12px 0 0;accent-color:#1688d4}
+#animationToggle{width:100%;margin-top:8px;color:#fff;background:#287fc2}
+#animationToggle[aria-pressed="false"]{background:#587b98}
+#emergencyReset{width:100%;margin-top:8px;color:#fff;background:#a8324a;border:1px solid #e78598}
+#emergencyReset:hover:not(:disabled){background:#c13e58}
+.settings-support{margin-top:24px;padding-top:16px;border-top:2px solid #9bd5f5}
+.settings-support a{color:#096eb7;font-weight:750;overflow-wrap:anywhere}
+.settings-support p{margin:8px 0}
+.hatch-overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#080b18dd;backdrop-filter:blur(5px)}
+.hatch-stage{width:min(320px,85vw);padding:28px;text-align:center;border:1px solid #6873ad;border-radius:24px;background:#191d2e;box-shadow:0 0 40px #657aff55}
+.hatch-egg,.hatch-pet{display:block;font-size:5rem;line-height:1.2}
+.hatch-egg{animation:hatchWiggle .55s ease-in-out infinite}
+.hatch-pet{opacity:0;transform:scale(.3)}
+.hatch-stage.is-cracked .hatch-egg{animation:hatchCrack .3s ease-in forwards}
+.hatch-stage.show-pet .hatch-pet{animation:petReveal .55s cubic-bezier(.2,1.5,.5,1) forwards}
+.hatch-stage[data-egg="Sprout Egg"] .hatch-egg{animation:hatchBounce .55s ease-in-out infinite}
+.hatch-stage[data-egg="Starlight Egg"] .hatch-egg{animation:hatchSpin .8s ease-in-out infinite}
+.hatch-stage[data-egg="Cosmic Egg"] .hatch-egg{animation:hatchPulse .65s ease-in-out infinite}
+.hatch-stage.is-cracked .hatch-egg{animation:hatchCrack .3s ease-in forwards}
+@keyframes hatchWiggle{0%,100%{transform:rotate(-5deg) scale(1)}50%{transform:rotate(5deg) scale(1.08)}}
+@keyframes hatchCrack{to{transform:scale(1.5) rotate(20deg);opacity:0}}
+@keyframes petReveal{to{opacity:1;transform:scale(1)}}
+@keyframes hatchBounce{50%{transform:translateY(-14px) scale(1.12)}}
+@keyframes hatchSpin{50%{transform:rotate(180deg) scale(1.12)}}
+@keyframes hatchPulse{50%{transform:scale(1.22);filter:drop-shadow(0 0 14px #a679ff)}}
+@keyframes rarityFlash{0%,100%{box-shadow:0 0 0 transparent}22%,55%{box-shadow:0 0 34px 8px var(--rarity-glow)}}
+.rarity-flash{animation:rarityFlash 1s ease-out}
+#safeButton{
+  position:fixed;right:9px;bottom:9px;z-index:15;width:25px;height:25px;padding:0;border-radius:7px;
+  display:grid;place-items:center;font-size:12px;color:#aeb8d6;background:#22273b;border:1px solid #414863;opacity:.48
+}
+#safeButton:hover{opacity:1;background:#343b5b}
+#adminSafe{width:min(440px,94vw);max-height:88vh;overflow:auto;color:#eef2ff;background:#191d2e;border:1px solid #6873ad;border-radius:18px;padding:22px}
+#adminSafe h2{margin:0 0 8px}
+#adminSafe p{color:#c4cbe5}
+#adminSafe input[type=password],#adminSafe input[type=number]{
+  width:100%;margin-top:6px;padding:10px;border-radius:9px;color:#eef2ff;background:#111526;border:1px solid #6873ad;font:inherit
+}
+.admin-field{margin:12px 0;padding:12px;border:1px solid #414863;border-radius:12px;background:#22273b}
+.admin-field label{display:block;color:#e2e7ff;font-weight:700}
+.admin-field small{display:block;margin-top:4px;color:#aeb8d6}
+.admin-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.admin-actions button{color:#10131f}
+#adminError{min-height:1.5em;color:#ff9bbe}
+.account-card{margin:14px 0 24px}
+.account-card h2{margin-top:0}
+.account-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.account-fields label{display:grid;gap:5px;font-weight:700}
+.account-fields input{
+  width:100%;min-width:0;padding:10px;border:1px solid #6873ad;border-radius:9px;
+  color:#eef2ff;background:#111526;font:inherit
+}
+.account-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+#authMessage{min-height:1.5em}
+.account-user{font-weight:700;color:#c4cbe5}
+#leaderboard{margin:12px 0}
+#leaderboardList{display:grid;gap:7px;padding:0;list-style:none}
+#leaderboardList li{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:9px;background:#2b304b}
+#leaderboardList li span:last-child{font-variant-numeric:tabular-nums}
+@media(max-width:650px){
+  .grid{grid-template-columns:1fr}body{padding:8px}.account-fields{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  *{scroll-behavior:auto!important}
+  .hatch-egg,.hatch-stage.show-pet .hatch-pet{animation:none!important}
+  .rarity-flash{animation:none!important;box-shadow:0 0 24px 5px var(--rarity-glow)}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<button id="settingsButton" type="button" aria-label="Open settings" title="Settings">⚙</button>
+<button id="safeButton" type="button" aria-label="Open secret safe" title="Secret safe">▣</button>
+
+<main>
+<header>
+  <h1>Key Clicker</h1>
+  <p>Press a key or tap the button to earn clicks.</p>
+  <small>CLICKS</small>
+  <output id="balance">0</output>
+  <div class="stats" id="stats"></div>
+  <button id="tap" type="button">Earn clicks</button>
+  <p id="last">Waiting for your first click…</p>
+</header>
+
+<section class="card account-card" aria-labelledby="accountTitle">
+  <h2 id="accountTitle">Account &amp; Online Leaderboard</h2>
+  <p>Sign in to save progress online and compete on the shared leaderboard. New accounts use this browser’s current game as their initial progress if no cloud save exists.</p>
+  <div id="authForm">
+    <div class="account-fields">
+      <label for="authUsername">Username <small>Required for sign-up</small>
+        <input id="authUsername" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="nickname" placeholder="3–20 letters, numbers, _">
+      </label>
+      <label for="authEmail">Email
+        <input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
+      </label>
+      <label for="authPassword">Password
+        <input id="authPassword" type="password" autocomplete="current-password" required placeholder="Your password">
+      </label>
+    </div>
+    <p>Username may contain letters, numbers, and underscores. Use the username field only when creating an account.</p>
+    <div class="account-actions">
+      <button id="signUpButton" type="button">Create account</button>
+      <button id="signInButton" type="button">Sign in</button>
+    </div>
+  </div>
+  <div id="signedInPanel" hidden>
+    <p class="account-user" id="accountStatus"></p>
+    <button id="signOutButton" type="button">Sign out</button>
+  </div>
+  <p id="authMessage" role="status" aria-live="polite">Connecting to online services…</p>
+</section>
+
+<section class="card" id="leaderboard" aria-labelledby="leaderboardTitle">
+  <div class="row">
+    <h2 id="leaderboardTitle">🏆 Top Players</h2>
+    <button id="refreshLeaderboard" type="button">Refresh</button>
+  </div>
+  <p>Ranked by each player’s best click balance. Scores are casual and may be edited by players.</p>
+  <ol id="leaderboardList"><li>Loading leaderboard…</li></ol>
+</section>
+
+<section class="card musicbox" aria-label="Music playlist">
+  <h2 style="margin:0">🎵 Playlist</h2>
+  <label for="musicFile">Add music files; new selections are added to this playlist</label>
+  <input id="musicFile" type="file" accept="audio/*" multiple>
+  <div class="controls">
+    <button id="previousTrack" type="button">Previous</button>
+    <button id="toggleMusic" type="button">Play</button>
+    <button id="nextTrack" type="button">Next</button>
+  </div>
+  <label for="musicVolume">Volume: <output id="volumeLabel">50%</output></label>
+  <input id="musicVolume" type="range" min="0" max="1" step="0.01" value="0.5">
+  <p id="trackName">Add music files to create a playlist.</p>
+  <div id="playlist" aria-label="Playlist tracks"></div>
+  <audio id="music" preload="metadata"></audio>
+</section>
+
+<h2>🥚 Pet Eggs</h2>
+<p>Hatch pets for bonuses. Luck upgrades and the Luck Potion improve the odds of rarer pets.</p>
+<section class="grid" id="eggs"></section>
+<h2 id="equippedTitle">Equipped Pets</h2>
+<button id="equipBest" type="button">Equip Best</button>
+<div id="equipped" class="list"></div>
+<h2 id="collectionTitle">Pet Collection</h2>
+<div id="collection" class="list"></div>
+<h2>✨ Pet Fusion</h2>
+<p>Fuse three unequipped copies of the same pet and fusion tier. The result improves each bonus by 50%.</p>
+<div id="fusion" class="list"></div>
+<h2>🧪 Potion Shop</h2>
+<p>Each potion costs 2,500 clicks and lasts 2 minutes 30 seconds. Buying an active potion refreshes its timer.</p>
+<section class="grid" id="potions"></section>
+<h2>⚽ Ball Arena</h2>
+<section id="arcadeLocked" class="card center">
+  <p>Unlock for 25,000 clicks. Each ball earns 500 clicks every time it bounces off the circle, before arena upgrades.</p>
+  <button id="unlockArcade" type="button">Unlock · 25,000 clicks</button>
+</section>
+<section id="arcade" class="card center" hidden>
+  <p id="ballArenaInfo"></p>
+  <canvas id="arena" aria-label="Colored balls bouncing inside a circle"></canvas>
+  <h3>⚽ Ball Arena Upgrades</h3>
+  <p>Buy more balls, make them faster, or earn more clicks per bounce.</p>
+  <div id="arenaUpgrades" class="list"></div>
+</section>
+<h2>Shop</h2>
+<nav class="tabs" aria-label="Shop sections">
+  <button id="regularTab" type="button" aria-pressed="true">Upgrades</button>
+  <button id="rebirthTab" type="button" aria-pressed="false">Rebirth Shop</button>
+</nav>
+<div id="regular" class="list"></div>
+<div id="permanent" class="list" hidden></div>
+<section class="card center" style="margin-top:20px">
+  <h2>Rebirth</h2>
+  <p>Earn 10,000 clicks this run to rebirth. Pets and permanent upgrades carry over. A Rebirth Potion doubles the rebirth-point reward.</p>
+  <p id="progress"></p>
+  <button id="rebirth" type="button">Rebirth</button>
+</section>
+<footer id="saveStatus">Progress saves automatically in this browser.</footer>
+</main>
+
+<dialog id="settingsPanel" aria-labelledby="settingsTitle">
+  <div class="settings-content">
+    <div class="settings-heading">
+      <h2 id="settingsTitle">⚙ Settings</h2>
+      <button id="closeSettings" class="settings-close" type="button">Close</button>
+    </div>
+    <div class="setting-control">
+      <label class="setting-label" for="sfxVolume"><span>Sound effects</span><output id="sfxLabel">70%</output></label>
+      <input id="sfxVolume" type="range" min="0" max="1" step="0.01" value="0.7">
+    </div>
+    <div class="setting-control">
+      <label class="setting-label" for="masterVolume"><span>Master volume</span><output id="masterLabel">100%</output></label>
+      <input id="masterVolume" type="range" min="0" max="1" step="0.01" value="1">
+    </div>
+    <div class="setting-control">
+      <div class="setting-label"><span>Egg hatching animations</span></div>
+      <button id="animationToggle" type="button" aria-pressed="true">Animations: On</button>
+    </div>
+    <div class="setting-control">
+      <div class="setting-label"><span>Emergency click reset</span></div>
+      <p>Reset your current click balance to zero. Upgrades, pets, rebirth progress, and run earnings are kept.</p>
+      <button id="emergencyReset" type="button">Reset current clicks</button>
+    </div>
+    <section class="settings-support">
+      <h3>Support &amp; contact</h3>
+      <p><a href="https://ko-fi.com/zainnichols" target="_blank" rel="noopener noreferrer">Support me on Ko-fi</a></p>
+      <p>Comments and update requests:</p>
+      <p><a href="tel:+19725359449">972-535-9449</a></p>
+      <p><a href="mailto:zainnichols2020@gmail.com">zainnichols2020@gmail.com</a></p>
+    </section>
+  </div>
+</dialog>
+
+<dialog id="adminSafe" aria-labelledby="safeTitle">
+  <h2 id="safeTitle">▣ Secret Safe</h2>
+  <p id="safeIntro">Enter the 4-digit code to open the adjustment panel.</p>
+  <form id="safeForm">
+    <div id="codeGate">
+      <label for="safeCode">4-digit code</label>
+      <input id="safeCode" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" aria-describedby="adminError">
+      <p id="adminError" role="status"></p>
+      <div class="admin-actions"><button id="closeSafe" type="button">Close</button><button type="submit">Unlock</button></div>
+    </div>
+    <section id="adminControls" hidden>
+      <p>Leave a field blank to use the normal game value. Changes are saved in this browser.</p>
+      <div class="admin-field"><label for="adminKeyClicks">Clicks per key press</label><input id="adminKeyClicks" type="number" min="0" max="1000000000" step="0.1" placeholder="Normal game value"><small>Sets the total clicks awarded for each key press.</small></div>
+      <div class="admin-field"><label for="adminClicksPerSecond">Clicks per second</label><input id="adminClicksPerSecond" type="number" min="0" max="1000000000" step="0.1" placeholder="Normal game value"><small>Sets total idle clicks per second.</small></div>
+      <div class="admin-field"><label for="adminBallCount">Balls in the arena</label><input id="adminBallCount" type="number" min="1" max="200" step="1" placeholder="Normal upgrade-based count"><small>Applies after the Ball Arena is unlocked.</small></div>
+      <div class="admin-field"><label for="adminBallSpeed">Ball speed multiplier</label><input id="adminBallSpeed" type="number" min="0.1" max="10" step="0.1"><small>1 is the normal speed; arena speed upgrades still apply.</small></div>
+      <div class="admin-field"><label for="adminBounceClicks">Clicks per bounce</label><input id="adminBounceClicks" type="number" min="0" max="1000000000" step="1" placeholder="Normal upgrade-based amount"><small>Sets the arena's base clicks per bounce.</small></div>
+      <div class="admin-actions"><button id="lockSafe" type="button">Lock</button><button id="closeAdminSafe" type="button">Close</button></div>
+    </section>
+  </form>
+</dialog>
+
+<div id="hatchOverlay" class="hatch-overlay" hidden aria-live="polite">
+  <div id="hatchStage" class="hatch-stage">
+    <span id="hatchEgg" class="hatch-egg" aria-hidden="true"></span>
+    <span id="hatchPet" class="hatch-pet" aria-hidden="true"></span>
+    <p id="hatchMessage">Your egg is hatching…</p>
+  </div>
+</div>
+<dialog id="result" aria-labelledby="resultTitle">
+  <span id="resultArt" aria-hidden="true"></span>
+  <h2 id="resultTitle"></h2>
+  <p id="resultMessage"></p>
+  <button id="closeResult" type="button">Continue</button>
+</dialog>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const SAVE_KEY = "key-clicker-save-v4";
+const SETTINGS_KEY = "key-clicker-settings-v1";
+const ADMIN_KEY = "key-clicker-secret-adjustments-v1";
+const ADMIN_CODE = "1931";
+const POTION_COST = 2500;
+const POTION_DURATION = 150000;
+const SUPABASE_URL = "https://eamsvfphqnsnziucifoo.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ICcx9RHzbbI9UOdx1fswkQ_u7m6xcwg";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const fmt = n => Number(n).toLocaleString(undefined,{maximumFractionDigits:2});
+const makeId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+
+const settings={sfx:.7,master:1,eggAnimations:true};
+const admin={keyClicks:null,clicksPerSecond:null,ballCount:null,ballSpeed:1,bounceClicks:null};
+let adminUnlocked=false;
+let cloudUser=null,cloudReady=false,cloudSaveTimer=0,cloudBusy=false,leaderboardBest=0;
+let authBusy=false;
+
+function loadSettings(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"null");
+    if(Number.isFinite(saved?.sfx))settings.sfx=Math.max(0,Math.min(1,saved.sfx));
+    if(Number.isFinite(saved?.master))settings.master=Math.max(0,Math.min(1,saved.master));
+    if(typeof saved?.eggAnimations==="boolean")settings.eggAnimations=saved.eggAnimations;
+  }catch{}
+  try{
+    const saved=JSON.parse(localStorage.getItem(ADMIN_KEY)||"null");
+    if(Number.isFinite(saved?.keyClicks)&&saved.keyClicks>=0)admin.keyClicks=saved.keyClicks;
+    if(Number.isFinite(saved?.clicksPerSecond)&&saved.clicksPerSecond>=0)admin.clicksPerSecond=saved.clicksPerSecond;
+    if(Number.isFinite(saved?.ballCount))admin.ballCount=Math.max(1,Math.min(200,Math.floor(saved.ballCount)));
+    if(Number.isFinite(saved?.ballSpeed))admin.ballSpeed=Math.max(.1,Math.min(10,saved.ballSpeed));
+    if(Number.isFinite(saved?.bounceClicks)&&saved.bounceClicks>=0)admin.bounceClicks=saved.bounceClicks;
+  }catch{}
+}
+function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}catch{}}
+function saveAdmin(){try{localStorage.setItem(ADMIN_KEY,JSON.stringify(admin))}catch{}}
+function syncMusicVolume(){if(typeof music!=="undefined")music.volume=Number(volumeSlider.value)*settings.master}
+function updateSettingsUI(){
+  $("sfxVolume").value=settings.sfx;$("masterVolume").value=settings.master;
+  $("sfxLabel").textContent=`${Math.round(settings.sfx*100)}%`;
+  $("masterLabel").textContent=`${Math.round(settings.master*100)}%`;
+  $("animationToggle").textContent=`Animations: ${settings.eggAnimations?"On":"Off"}`;
+  $("animationToggle").setAttribute("aria-pressed",String(settings.eggAnimations));
+}
+
+const eggs=[
+  {name:"Sprout Egg",icon:"🌱",cost:250,power:1,odds:[60,25,10,4,.9,.1],pets:[["Button Mouse","🐭"],["Clover Finch","🐦"],["Mossy Turtle","🐢"],["Petal Fox","🦊"],["Bloom Deer","🦌"],["Grove Dragon","🐉"]],secret:["Worldroot Kirin","🦄"]},
+  {name:"Starlight Egg",icon:"🌙",cost:1000,power:2,odds:[45,28,16,8,2.5,.5],pets:[["Comet Kitten","🐱"],["Moon Moth","🦋"],["Nebula Pup","🐶"],["Orbit Owl","🦉"],["Nova Stag","🦌"],["Star Phoenix","🐦‍🔥"]],secret:["Eclipse Sphinx","🐈‍⬛"]},
+  {name:"Cosmic Egg",icon:"🪐",cost:10000,power:3,odds:[30,27,20,13,7,3],pets:[["Dust Bunny","🐇"],["Asteroid Crab","🦀"],["Quasar Bat","🦇"],["Galaxy Serpent","🐍"],["Void Lion","🦁"],["Cosmic Leviathan","🐋"]],secret:["Infinity Axolotl","🫧"]}
+];
+const rarities=["common","uncommon","rare","epic","legendary","mythic","secret"];
+const bonusTypes=["keyPercent","keyFlat","idlePercent"];
+const bonusRanges=[
+  [[.02,.04],[.02,.06],[.02,.05]],[[.04,.08],[.05,.10],[.04,.08]],[[.08,.15],[.10,.20],[.08,.15]],
+  [[.15,.25],[.20,.40],[.15,.25]],[[.25,.45],[.40,.80],[.25,.45]],[[.45,.75],[.80,1.50],[.45,.75]],[[5,10],[25,50],[5,10]]
+];
+const regularUpgrades=[
+  {id:"clickPower",name:"Stronger Fingers",base:50,growth:1.7,idle:0,clickPower:1},
+  {id:"auto",name:"Auto-Tapper",base:25,growth:1.5,idle:1},{id:"beacon",name:"Key Beacon",base:100,growth:1.65,idle:5},
+  {id:"datacenter",name:"Data Center",base:500,growth:1.8,idle:25},{id:"factory",name:"Click Factory",base:2500,growth:2,idle:100}
+];
+const permanentUpgrades=[
+  {id:"legacy",name:"Legacy Engine",base:1,step:1,max:20,description:"+1 permanent click per second per level"},
+  {id:"market",name:"Market Memory",base:2,step:1,max:5,description:"5% off regular upgrades per level"},
+  {id:"slots",name:"Pet Slot",base:5,step:5,max:7,description:"Equip one more pet per level"},
+  {id:"fortune",name:"Fortune's Favor",base:2,step:2,max:10,description:"+10% weight toward rarer pets per level"},
+  {id:"secretSeeker",name:"Secret Seeker",base:3,step:3,max:10,description:"+0.05 percentage points to secret-pet odds per level"}
+];
+const arenaUpgradeInfo=[
+  {id:"balls",name:"Ball Count",base:1000,growth:1.8,description:"+1 ball in the arena per level"},
+  {id:"bounce",name:"Cheese Pouch",base:5000,growth:1.8,description:"+250 clicks per bounce per level"},
+  {id:"speed",name:"Zoomies",base:7500,growth:1.8,description:"+10% ball speed per level"}
+];
+const potionInfo=[
+  {id:"luck",name:"Luck Potion",icon:"🍀",description:"+50% luck for rarer pets and secret pets."},
+  {id:"clicks",name:"Clicks Potion",icon:"💰",description:"+25% clicks from keys, idle production, and arena bounces."},
+  {id:"rebirth",name:"Rebirth Potion",icon:"✨",description:"Doubles rebirth points earned while active."}
+];
+const game={
+  clicks:0,runEarned:0,keysPressed:0,rebirthPoints:0,rebirthCount:0,
+  regular:{},permanent:{},pets:[],equipped:[],potions:{luck:0,clicks:0,rebirth:0},arcadeUnlocked:false,
+  arenaUpgrades:{balls:0,bounce:0,speed:0}
+};
+
+function isActive(id){return (game.potions[id]||0)>Date.now()}
+function clickMultiplier(){return isActive("clicks")?1.25:1}
+function petSlots(){return 3+(game.permanent.slots||0)}
+function isEquipped(pet){return game.equipped.includes(pet.id)}
+function eggLuckMultiplier(){return (1+.1*(game.permanent.fortune||0))*(isActive("luck")?1.5:1)}
+function eggOddsData(egg){
+  const luck=eggLuckMultiplier(),weights=egg.odds.map((weight,index)=>weight*Math.pow(luck,index));
+  const total=weights.reduce((sum,weight)=>sum+weight,0),secretBase=.001+.0005*(game.permanent.secretSeeker||0);
+  const secretChance=Math.min(.05,secretBase*(isActive("luck")?1.5:1));
+  return {weights,total,secretChance};
+}
+function currentPowers(){
+  let keyPercent=0,keyFlat=0,idlePercent=0;
+  for(const pet of game.pets){
+    if(!isEquipped(pet))continue;
+    for(const b of pet.bonuses){
+      if(b.type==="keyPercent")keyPercent+=b.value;
+      else if(b.type==="keyFlat")keyFlat+=b.value;
+      else if(b.type==="idlePercent")idlePercent+=b.value;
+    }
+  }
+  const baseClick=1+(game.regular.clickPower||0);
+  const idleBase=regularUpgrades.reduce((sum,u)=>sum+(game.regular[u.id]||0)*u.idle,0)+(game.permanent.legacy||0);
+  const normalKey=baseClick*(1+.25*game.rebirthCount)*(1+keyPercent)+keyFlat;
+  const normalIdle=idleBase*(1+idlePercent);
+  return {key:admin.keyClicks===null?normalKey:admin.keyClicks,idle:admin.clicksPerSecond===null?normalIdle:admin.clicksPerSecond};
+}
+function awardClicks(base,countForRun=true){
+  const amount=Math.max(0,base*clickMultiplier());game.clicks+=amount;
+  if(countForRun)game.runEarned+=amount;
+  renderEconomy();saveGame();
+}
+function baseRebirthReward(){return Math.floor(Math.sqrt(game.runEarned/10000))}
+function rebirthReward(){return baseRebirthReward()*(isActive("rebirth")?2:1)}
+function bonusText(b){
+  if(b.type==="keyFlat")return `+${fmt(b.value)} clicks per key`;
+  return `+${fmt(b.value*100)}% ${b.type==="keyPercent"?"key":"idle"} clicks`;
+}
+function petTitle(p){return `${p.icon||"🐾"} ${p.name}${p.fusionTier?` · Fusion ${p.fusionTier}`:""}`}
+function saveGame(){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(game))}
+  catch{$("saveStatus").textContent="Browser storage is unavailable or full. This session may not save."}
+  if(cloudUser&&cloudReady)queueCloudSave();
+}
+function applyGameSave(saved){
+  game.clicks=0;game.runEarned=0;game.keysPressed=0;game.rebirthPoints=0;game.rebirthCount=0;
+  game.regular={};game.permanent={};game.pets=[];game.equipped=[];game.potions={luck:0,clicks:0,rebirth:0};
+  game.arcadeUnlocked=false;game.arenaUpgrades={balls:0,bounce:0,speed:0};
+  for(const key of ["clicks","runEarned","keysPressed","rebirthPoints","rebirthCount"])
+    if(Number.isFinite(saved[key])&&saved[key]>=0)game[key]=saved[key];
+  for(const u of regularUpgrades)
+    if(Number.isFinite(saved.regular?.[u.id]))game.regular[u.id]=Math.max(0,Math.floor(saved.regular[u.id]));
+  for(const u of permanentUpgrades)
+    if(Number.isFinite(saved.permanent?.[u.id]))game.permanent[u.id]=Math.max(0,Math.min(u.max,Math.floor(saved.permanent[u.id])));
+  for(const u of arenaUpgradeInfo)
+    if(Number.isFinite(saved.arenaUpgrades?.[u.id]))game.arenaUpgrades[u.id]=Math.max(0,Math.floor(saved.arenaUpgrades[u.id]));
+  const seen=new Set();
+  for(const p of Array.isArray(saved.pets)?saved.pets:[]){
+    if(!p||typeof p.id!=="string"||seen.has(p.id)||typeof p.name!=="string"||!Array.isArray(p.bonuses)||p.bonuses.length!==2||
+       !p.bonuses.every(b=>bonusTypes.includes(b.type)&&Number.isFinite(b.value)&&b.value>=0))continue;
+    seen.add(p.id);game.pets.push(p);
+  }
+  game.equipped=[...new Set(Array.isArray(saved.equipped)?saved.equipped:[])].filter(id=>seen.has(id)).slice(0,petSlots());
+  for(const id of ["luck","clicks","rebirth"])if(Number.isFinite(saved.potions?.[id]))game.potions[id]=saved.potions[id];
+  game.arcadeUnlocked=saved.arcadeUnlocked===true;
+}
+function loadGame(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+    if(saved)applyGameSave(saved);
+  }catch{$("saveStatus").textContent="Could not read the saved game."}
+}
+function element(tag,text,className){
+  const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;
+}
+function button(text,action){
+  const node=element("button",text);node.type="button";node.addEventListener("click",action);return node;
+}
+function addRow(parent,title,description,actionButton,rarity){
+  const card=element("article",undefined,"card row"),info=element("div");
+  info.append(element("h3",title,rarity?`rarity-${rarity}`:""),element("p",description));
+  card.append(info);if(actionButton)card.append(actionButton);parent.append(card);
+}
+function regularCost(upgrade){return Math.ceil(upgrade.base*upgrade.growth**(game.regular[upgrade.id]||0)*(1-.05*(game.permanent.market||0)))}
+function arenaUpgradeCost(upgrade){return Math.ceil(upgrade.base*upgrade.growth**(game.arenaUpgrades[upgrade.id]||0))}
+function updateClickPurchaseButtons(){
+  document.querySelectorAll("button[data-click-cost]").forEach(btn=>{
+    const cost=Number(btn.dataset.clickCost);btn.disabled=!Number.isFinite(cost)||game.clicks<cost;
+  });
+}
+function renderEconomy(){
+  const powers=currentPowers();
+  $("balance").textContent=fmt(game.clicks);
+  $("stats").replaceChildren(element("span",`${fmt(powers.key*clickMultiplier())} clicks/key`),element("span",`${fmt(powers.idle*clickMultiplier())} clicks/sec`),
+    element("span",`${fmt(game.keysPressed)} keys pressed`),element("span",`${fmt(game.rebirthPoints)} RP`));
+  $("progress").textContent=`Run earnings: ${fmt(game.runEarned)} · Rebirth reward: ${fmt(rebirthReward())} RP`;
+  $("rebirth").disabled=rebirthReward()<1;$("unlockArcade").disabled=game.arcadeUnlocked||game.clicks<25000;updateClickPurchaseButtons();
+}
+function renderEggs(){
+  const area=$("eggs");area.replaceChildren();
+  for(const egg of eggs){
+    const card=element("article",undefined,"card egg"),details=element("details"),list=element("ul"),data=eggOddsData(egg);
+    details.append(element("summary","Current pet odds (luck adjusted)"));
+    egg.pets.forEach(([name,icon],i)=>list.append(element("li",`${icon} ${name} — ${fmt((1-data.secretChance)*data.weights[i]/data.total*100)}%`,`rarity-${rarities[i]}`)));
+    list.append(element("li",`❔ ${egg.secret[0]} — ${fmt(data.secretChance*100)}%`,"rarity-secret"));details.append(list);
+    const hatch=button(`Hatch · ${fmt(egg.cost)} clicks`,()=>hatchEgg(egg));hatch.dataset.clickCost=egg.cost;
+    card.append(element("h3",`${egg.icon} ${egg.name}`),details,hatch);area.append(card);
+  }
+}
+function renderShops(){
+  const regular=$("regular"),permanent=$("permanent");regular.replaceChildren();permanent.replaceChildren();
+  for(const u of regularUpgrades){
+    const cost=regularCost(u),level=game.regular[u.id]||0;
+    const description=u.clickPower?`+${u.clickPower} base click per key per level`:`+${u.idle} clicks/sec`;
+    const buy=button(`Buy · ${fmt(cost)} clicks`,()=>{
+      const current=regularCost(u);if(game.clicks<current)return;game.clicks-=current;game.regular[u.id]=(game.regular[u.id]||0)+1;refresh();
+    });
+    buy.dataset.clickCost=cost;addRow(regular,`${u.name} · ${level} owned`,description,buy);
+  }
+  for(const u of permanentUpgrades){
+    const level=game.permanent[u.id]||0,cost=u.base+level*u.step;
+    const buy=button(level>=u.max?"Max level":`Buy · ${cost} RP`,()=>{
+      const current=game.permanent[u.id]||0,currentCost=u.base+current*u.step;
+      if(current>=u.max||game.rebirthPoints<currentCost)return;
+      game.rebirthPoints-=currentCost;game.permanent[u.id]=current+1;game.equipped=game.equipped.slice(0,petSlots());refresh();
+    });
+    buy.disabled=level>=u.max||game.rebirthPoints<cost;addRow(permanent,`${u.name} · ${level}/${u.max}`,u.description,buy);
+  }
+  updateClickPurchaseButtons();
+}
+function arenaBallCount(){return admin.ballCount===null?1+(game.arenaUpgrades.balls||0):admin.ballCount}
+function arenaBounceClicks(){return admin.bounceClicks===null?500+250*(game.arenaUpgrades.bounce||0):admin.bounceClicks}
+function renderArenaUpgrades(){
+  const area=$("arenaUpgrades");area.replaceChildren();
+  for(const upgrade of arenaUpgradeInfo){
+    const level=game.arenaUpgrades[upgrade.id]||0,cost=arenaUpgradeCost(upgrade);
+    const buy=button(`Buy · ${fmt(cost)} clicks`,()=>{
+      const current=game.arenaUpgrades[upgrade.id]||0,currentCost=arenaUpgradeCost(upgrade);
+      if(!game.arcadeUnlocked||game.clicks<currentCost)return;
+      game.clicks-=currentCost;game.arenaUpgrades[upgrade.id]=current+1;
+      if(upgrade.id==="speed")syncArenaSpeed();if(upgrade.id==="balls")syncArenaBallCount();refresh();
+    });
+    buy.dataset.clickCost=cost;addRow(area,`${upgrade.name} · Level ${level}`,upgrade.description,buy);
+  }
+  $("ballArenaInfo").textContent=`Balls in arena: ${fmt(arenaBallCount())} · Each bounce earns ${fmt(arenaBounceClicks())} clicks before potion bonuses.`;
+  updateClickPurchaseButtons();
+}
+function petScore(pet){
+  const base=1+.25*game.rebirthCount;
+  return pet.bonuses.reduce((score,b)=>score+(b.type==="keyFlat"?b.value/base:b.value),0);
+}
+function renderPets(){
+  const equipped=$("equipped"),collection=$("collection"),fusion=$("fusion");
+  equipped.replaceChildren();collection.replaceChildren();fusion.replaceChildren();
+  $("equippedTitle").textContent=`Equipped Pets (${game.equipped.length}/${petSlots()})`;
+  $("collectionTitle").textContent=`Pet Collection (${game.pets.length})`;$("equipBest").disabled=game.pets.length===0;
+  for(const pet of game.pets){
+    const on=isEquipped(pet),description=`${pet.rarity} · ${pet.bonuses.map(bonusText).join(" · ")}`;
+    const toggle=()=>{if(isEquipped(pet))game.equipped=game.equipped.filter(id=>id!==pet.id);else if(game.equipped.length<petSlots())game.equipped.push(pet.id);refresh()};
+    if(on)addRow(equipped,petTitle(pet),description,button("Unequip",toggle),pet.rarity);
+    const equip=button(on?"Unequip":"Equip",toggle);equip.disabled=!on&&game.equipped.length>=petSlots();
+    addRow(collection,petTitle(pet),description,equip,pet.rarity);
+  }
+  if(!equipped.children.length)equipped.append(element("p","Equip a pet from your collection to activate its bonuses."));
+  if(!collection.children.length)collection.append(element("p","Hatch an egg to start your collection."));
+  const groups=new Map();
+  for(const pet of game.pets){if(isEquipped(pet))continue;const key=`${pet.name}|${pet.rarity}|${pet.fusionTier||0}`;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(pet)}
+  for(const group of groups.values()){
+    const fuse=button("Fuse three",()=>fusePets(group.slice(0,3)));fuse.disabled=group.length<3;
+    addRow(fusion,petTitle(group[0]),`${group.length} unequipped · 3 required`,fuse);
+  }
+  if(!fusion.children.length)fusion.append(element("p","Unequipped pets appear here when available to fuse."));
+}
+function renderPotions(){
+  const area=$("potions");area.replaceChildren();
+  for(const potion of potionInfo){
+    const remaining=Math.max(0,(game.potions[potion.id]||0)-Date.now()),card=element("article",undefined,"card");
+    card.append(element("h3",`${potion.icon} ${potion.name}`),element("p",potion.description),element("p",remaining?`Active · ${Math.ceil(remaining/1000)}s remaining`:"Inactive"));
+    const buy=button(remaining?"Refresh · 2,500 clicks":"Buy · 2,500 clicks",()=>{
+      if(game.clicks<POTION_COST)return;game.clicks-=POTION_COST;game.potions[potion.id]=Date.now()+POTION_DURATION;refresh();
+    });
+    buy.dataset.clickCost=POTION_COST;card.append(buy);area.append(card);
+  }
+  updateClickPurchaseButtons();
+}
+function refresh(){
+  saveGame();renderEconomy();renderEggs();renderShops();renderPets();renderPotions();renderArenaUpgrades();
+  $("arcadeLocked").hidden=game.arcadeUnlocked;$("arcade").hidden=!game.arcadeUnlocked;
+}
+function showResult(title,icon,message,detail=""){
+  const dlg=$("result");$("resultArt").textContent=icon;$("resultTitle").textContent=title;
+  $("resultMessage").textContent=[message,detail].filter(Boolean).join(" — ");if(!dlg.open)dlg.showModal();
+}
+let hatchInProgress=false;
+function playHatchAnimation(egg,pet){
+  if(!settings.eggAnimations)return Promise.resolve();
+  const overlay=$("hatchOverlay"),stage=$("hatchStage");overlay.hidden=false;stage.dataset.egg=egg.name;
+  stage.classList.remove("is-cracked","show-pet");$("hatchEgg").textContent=egg.icon;$("hatchPet").textContent=pet.icon;
+  $("hatchMessage").textContent=`${egg.name} is hatching…`;
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,crackDelay=reduced?150:1100,finishDelay=reduced?350:1750;
+  return new Promise(resolve=>{
+    setTimeout(()=>{stage.classList.add("is-cracked","show-pet");$("hatchMessage").textContent=`${pet.rarity.toUpperCase()}!`},crackDelay);
+    setTimeout(()=>{overlay.hidden=true;resolve()},finishDelay);
+  });
+}
+function flashRarity(rarity){
+  if(!settings.eggAnimations)return;
+  const colors={epic:"#d9a8ff",legendary:"#ffca75",mythic:"#ff9bbe",secret:"#ffe27a"};if(!colors[rarity])return;
+  const panel=document.querySelector("main");panel.style.setProperty("--rarity-glow",colors[rarity]);
+  panel.classList.remove("rarity-flash");void panel.offsetWidth;panel.classList.add("rarity-flash");
+  setTimeout(()=>panel.classList.remove("rarity-flash"),1000);
+}
+async function hatchEgg(egg){
+  if(hatchInProgress||game.clicks<egg.cost||$("result").open)return;
+  hatchInProgress=true;
+  try{
+    const data=eggOddsData(egg);let index=6;
+    if(Math.random()>=data.secretChance){
+      let roll=Math.random()*data.total;index=0;
+      while(index<egg.odds.length-1&&roll>=data.weights[index]){roll-=data.weights[index];index++}
+    }
+    const [name,icon]=index===6?egg.secret:egg.pets[index],available=[0,1,2];
+    const bonuses=Array.from({length:2},()=>{
+      const typeIndex=available.splice(Math.floor(Math.random()*available.length),1)[0],[min,max]=bonusRanges[index][typeIndex];
+      return {type:bonusTypes[typeIndex],value:(min+Math.random()*(max-min))*egg.power};
+    });
+    const pet={id:makeId(),name,icon,eggName:egg.name,rarity:rarities[index],fusionTier:0,bonuses};
+    game.clicks-=egg.cost;game.pets.push(pet);refresh();await playHatchAnimation(egg,pet);
+    if(index>=3)flashRarity(pet.rarity);showResult(index===6?"Secret pet discovered!":"Egg hatched!",icon,`${pet.rarity} ${name}`,bonuses.map(bonusText).join(" · "));
+  }finally{hatchInProgress=false}
+}
+function fusePets(parents){
+  if(parents.length!==3||parents.some(p=>isEquipped(p)||!game.pets.includes(p)))return;
+  const first=parents[0],result={...first,id:makeId(),fusionTier:(first.fusionTier||0)+1,
+    bonuses:first.bonuses.map(b=>({type:b.type,value:1.5*Math.max(...parents.flatMap(p=>p.bonuses.filter(x=>x.type===b.type).map(x=>x.value)))}))};
+  const used=new Set(parents.map(p=>p.id));if(!confirm(`Fuse three ${first.name} pets? This cannot be undone.`))return;
+  game.pets=game.pets.filter(p=>!used.has(p.id));game.pets.push(result);refresh();
+  showResult("Fusion complete!",result.icon||"✨",petTitle(result),result.bonuses.map(bonusText).join(" · "));
+}
+
+$("tap").addEventListener("click",earnFromKey);
+function earnFromKey(){
+  const power=currentPowers();awardClicks(power.key);game.keysPressed++;
+  $("last").textContent=`Key press earned ${fmt(power.key*clickMultiplier())} clicks.`;renderEconomy();saveGame();
+}
+document.addEventListener("keydown",event=>{
+  if(event.repeat||event.ctrlKey||event.altKey||event.metaKey)return;
+  const target=event.target;
+  if(target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT","BUTTON"].includes(target.tagName)))return;
+  earnFromKey();
+});
+$("equipBest").addEventListener("click",()=>{
+  game.equipped=[...game.pets].sort((a,b)=>petScore(b)-petScore(a)).slice(0,petSlots()).map(p=>p.id);refresh();
+});
+$("regularTab").addEventListener("click",()=>{
+  $("regular").hidden=false;$("permanent").hidden=true;$("regularTab").setAttribute("aria-pressed","true");$("rebirthTab").setAttribute("aria-pressed","false");
+});
+$("rebirthTab").addEventListener("click",()=>{
+  $("regular").hidden=true;$("permanent").hidden=false;$("regularTab").setAttribute("aria-pressed","false");$("rebirthTab").setAttribute("aria-pressed","true");
+});
+$("rebirth").addEventListener("click",()=>{
+  const reward=rebirthReward();if(reward<1)return;
+  game.rebirthPoints+=reward;game.rebirthCount++;game.clicks=0;game.runEarned=0;game.regular={};refresh();
+  $("last").textContent=`Rebirth complete! Earned ${fmt(reward)} rebirth points.`;
+});
+$("closeResult").addEventListener("click",()=>$("result").close());
+$("unlockArcade").addEventListener("click",()=>{
+  if(game.arcadeUnlocked||game.clicks<25000)return;game.clicks-=25000;game.arcadeUnlocked=true;refresh();startArena();
+});
+
+/* Settings */
+$("settingsButton").addEventListener("click",()=>$("settingsPanel").showModal());
+$("closeSettings").addEventListener("click",()=>$("settingsPanel").close());
+$("settingsPanel").addEventListener("click",event=>{if(event.target===$("settingsPanel"))$("settingsPanel").close()});
+$("sfxVolume").addEventListener("input",()=>{settings.sfx=Number($("sfxVolume").value);saveSettings();updateSettingsUI()});
+$("masterVolume").addEventListener("input",()=>{settings.master=Number($("masterVolume").value);saveSettings();updateSettingsUI();syncMusicVolume()});
+$("animationToggle").addEventListener("click",()=>{settings.eggAnimations=!settings.eggAnimations;saveSettings();updateSettingsUI()});
+$("emergencyReset").addEventListener("click",()=>{
+  if(!confirm("Reset your current click balance to zero? Your upgrades, pets, rebirth progress, and run earnings will be kept."))return;
+  game.clicks=0;refresh();$("last").textContent="Emergency reset complete. Current clicks are now 0.";
+});
+
+/* Secret safe */
+function fillAdminInputs(){
+  $("adminKeyClicks").value=admin.keyClicks??"";$("adminClicksPerSecond").value=admin.clicksPerSecond??"";
+  $("adminBallCount").value=admin.ballCount??"";$("adminBallSpeed").value=admin.ballSpeed;$("adminBounceClicks").value=admin.bounceClicks??"";
+}
+function applyAdminInputs(){
+  const readOptional=(id,min,max,integer=false)=>{
+    const raw=$(id).value.trim();if(raw==="")return null;
+    const value=Number(raw);if(!Number.isFinite(value))return null;
+    const bounded=Math.max(min,Math.min(max,value));return integer?Math.floor(bounded):bounded;
+  };
+  admin.keyClicks=readOptional("adminKeyClicks",0,1000000000);
+  admin.clicksPerSecond=readOptional("adminClicksPerSecond",0,1000000000);
+  admin.ballCount=readOptional("adminBallCount",1,200,true);
+  const speed=Number($("adminBallSpeed").value);admin.ballSpeed=Number.isFinite(speed)?Math.max(.1,Math.min(10,speed)):1;
+  admin.bounceClicks=readOptional("adminBounceClicks",0,1000000000);saveAdmin();
+  if(game.arcadeUnlocked)syncArenaBallCount();syncArenaSpeed();refresh();
+}
+$("safeButton").addEventListener("click",()=>{
+  if(adminUnlocked){fillAdminInputs();$("codeGate").hidden=true;$("adminControls").hidden=false}
+  else{$("codeGate").hidden=false;$("adminControls").hidden=true;$("safeCode").value="";$("adminError").textContent=""}
+  $("adminSafe").showModal();
+});
+$("closeSafe").addEventListener("click",()=>$("adminSafe").close());
+$("closeAdminSafe").addEventListener("click",()=>$("adminSafe").close());
+$("lockSafe").addEventListener("click",()=>{
+  adminUnlocked=false;$("codeGate").hidden=false;$("adminControls").hidden=true;$("safeCode").value="";$("adminError").textContent="";
+});
+$("safeForm").addEventListener("submit",event=>{
+  event.preventDefault();if(adminUnlocked)return;
+  if($("safeCode").value===ADMIN_CODE){
+    adminUnlocked=true;$("adminError").textContent="";$("codeGate").hidden=true;$("adminControls").hidden=false;fillAdminInputs();
+  }else{$("adminError").textContent="That code did not open the safe.";$("safeCode").select()}
+});
+for(const id of ["adminKeyClicks","adminClicksPerSecond","adminBallCount","adminBallSpeed","adminBounceClicks"])
+  $(id).addEventListener("change",()=>{if(adminUnlocked)applyAdminInputs()});
+
+/* Playlist */
+const music=$("music"),musicFile=$("musicFile"),playlist=$("playlist"),volumeSlider=$("musicVolume");
+let musicTracks=[],musicIndex=-1;
+function drawPlaylist(){
+  playlist.replaceChildren();
+  musicTracks.forEach((track,index)=>{
+    const row=element("div",undefined,"trackRow"),play=button(`${index===musicIndex?"▶ ":""}${track.name}`,()=>playTrack(index));
+    play.classList.add("trackButton");if(index===musicIndex)play.classList.add("current");
+    const remove=button("Remove",()=>removeTrack(index));remove.classList.add("removeTrack");row.append(play,remove);playlist.append(row);
+  });
+  $("trackName").textContent=musicIndex>=0&&musicTracks[musicIndex]?`Selected: ${musicTracks[musicIndex].name}`:
+    musicTracks.length?`${musicTracks.length} songs in playlist`:"Add music files to create a playlist.";
+}
+async function playTrack(index){
+  if(!musicTracks.length)return;musicIndex=(index+musicTracks.length)%musicTracks.length;
+  music.src=musicTracks[musicIndex].url;syncMusicVolume();drawPlaylist();
+  try{await music.play();$("toggleMusic").textContent="Pause"}
+  catch{$("toggleMusic").textContent="Play";$("trackName").textContent=`Ready: ${musicTracks[musicIndex].name}. Press Play to start.`}
+}
+function removeTrack(index){
+  const removed=musicTracks[index];if(!removed)return;
+  const wasPlaying=index===musicIndex&&!music.paused;URL.revokeObjectURL(removed.url);musicTracks.splice(index,1);
+  if(!musicTracks.length){music.pause();music.removeAttribute("src");music.load();musicIndex=-1;$("toggleMusic").textContent="Play"}
+  else if(index<musicIndex)musicIndex--;
+  else if(index===musicIndex){music.pause();musicIndex=Math.min(index,musicTracks.length-1);if(wasPlaying)playTrack(musicIndex)}
+  drawPlaylist();
+}
+musicFile.addEventListener("change",()=>{
+  for(const file of musicFile.files)if(file.type.startsWith("audio/"))musicTracks.push({name:file.name,url:URL.createObjectURL(file)});
+  musicFile.value="";drawPlaylist();if(musicIndex===-1&&musicTracks.length)playTrack(0);
+});
+$("toggleMusic").addEventListener("click",async()=>{
+  if(!musicTracks.length)return;
+  if(music.paused){
+    if(musicIndex===-1)musicIndex=0;if(!music.src)music.src=musicTracks[musicIndex].url;syncMusicVolume();
+    try{await music.play();$("toggleMusic").textContent="Pause";drawPlaylist()}
+    catch{$("trackName").textContent="Playback did not start. Press Play to try again."}
+  }else{music.pause();$("toggleMusic").textContent="Play"}
+});
+$("nextTrack").addEventListener("click",()=>{if(musicTracks.length)playTrack(musicIndex+1)});
+$("previousTrack").addEventListener("click",()=>{if(musicTracks.length)playTrack(musicIndex-1)});
+music.addEventListener("ended",()=>{if(musicTracks.length)playTrack(musicIndex+1)});
+volumeSlider.addEventListener("input",()=>{syncMusicVolume();$("volumeLabel").textContent=`${Math.round(Number(volumeSlider.value)*100)}%`});
+$("volumeLabel").textContent=`${Math.round(Number(volumeSlider.value)*100)}%`;drawPlaylist();
+
+/* Ball Arena */
+const canvas=$("arena"),ctx=canvas.getContext("2d");
+const BASE_ARENA_SPEED=Math.hypot(2.1,1.5),ballColors=["#ff7b91","#ffd166","#76e7c4","#79aaff","#d59aff","#ff9c62"];
+let arenaFrame=0,balls=[],lastBounceSound=0;
+function desiredBallCount(){return arenaBallCount()}
+function makeBall(){
+  const angle=Math.random()*Math.PI*2,speed=BASE_ARENA_SPEED*admin.ballSpeed*Math.pow(1.1,game.arenaUpgrades.speed||0);
+  return {x:0,y:0,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,r:11,color:ballColors[balls.length%ballColors.length]};
+}
+function addArenaBall(){
+  if(!game.arcadeUnlocked)return;const ball=makeBall();balls.push(ball);fitCanvas();
+  const box=canvas.getBoundingClientRect();ball.x=box.width/2+(Math.random()-.5)*box.width*.35;ball.y=box.height/2+(Math.random()-.5)*box.height*.35;
+}
+function syncArenaBallCount(){
+  if(!game.arcadeUnlocked)return;const target=desiredBallCount();
+  while(balls.length<target)addArenaBall();if(balls.length>target)balls.length=target;
+}
+function fitCanvas(){
+  if(!game.arcadeUnlocked)return;const box=canvas.getBoundingClientRect();if(!box.width)return;
+  const dpr=window.devicePixelRatio||1;canvas.width=Math.round(box.width*dpr);canvas.height=Math.round(box.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  for(const ball of balls)if(!ball.x&&!ball.y){ball.x=box.width/2;ball.y=box.height/2}
+}
+function syncArenaSpeed(){
+  const target=BASE_ARENA_SPEED*admin.ballSpeed*Math.pow(1.1,game.arenaUpgrades.speed||0);
+  for(const ball of balls){const speed=Math.hypot(ball.vx,ball.vy)||BASE_ARENA_SPEED;ball.vx=ball.vx/speed*target;ball.vy=ball.vy/speed*target}
+}
+function dink(){
+  try{
+    const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)return;
+    const volume=.025*settings.sfx*settings.master;if(volume<=0)return;
+    const ac=new AudioContext(),osc=ac.createOscillator(),gain=ac.createGain();osc.type="sine";osc.frequency.value=880;
+    gain.gain.setValueAtTime(volume,ac.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.07);
+    osc.connect(gain);gain.connect(ac.destination);osc.start();osc.stop(ac.currentTime+.075);osc.onended=()=>ac.close();
+  }catch{}
+}
+function arenaLoop(){
+  if(!game.arcadeUnlocked)return;
+  const box=canvas.getBoundingClientRect(),w=box.width,h=box.height;
+  if(!w||!h){arenaFrame=requestAnimationFrame(arenaLoop);return}
+  const cx=w/2,cy=h/2,boundary=Math.min(w,h)/2-16,bounceReward=arenaBounceClicks();
+  for(const ball of balls){
+    if(!ball.x&&!ball.y){ball.x=cx;ball.y=cy}ball.x+=ball.vx;ball.y+=ball.vy;
+    const dx=ball.x-cx,dy=ball.y-cy,dist=Math.hypot(dx,dy),limit=boundary-ball.r;
+    if(dist>=limit){
+      const nx=dx/(dist||1),ny=dy/(dist||1),dot=ball.vx*nx+ball.vy*ny;
+      ball.vx-=2*dot*nx;ball.vy-=2*dot*ny;ball.x=cx+nx*(limit-1);ball.y=cy+ny*(limit-1);
+      awardClicks(bounceReward);if(Date.now()-lastBounceSound>70){dink();lastBounceSound=Date.now()}
+    }
+  }
+  ctx.clearRect(0,0,w,h);ctx.beginPath();ctx.arc(cx,cy,boundary,0,Math.PI*2);ctx.strokeStyle="#7884c4";ctx.lineWidth=2;ctx.stroke();
+  for(const ball of balls){ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fillStyle=ball.color;ctx.fill();ctx.strokeStyle="#ffffffaa";ctx.lineWidth=2;ctx.stroke()}
+  arenaFrame=requestAnimationFrame(arenaLoop);
+}
+function startArena(){
+  cancelAnimationFrame(arenaFrame);balls=[];for(let i=0;i<desiredBallCount();i++)balls.push(makeBall());fitCanvas();
+  const box=canvas.getBoundingClientRect();
+  balls.forEach((ball,i)=>{const angle=i*2.399;ball.x=box.width/2+Math.cos(angle)*Math.min(55,box.width*.16);ball.y=box.height/2+Math.sin(angle)*Math.min(55,box.height*.16)});
+  arenaLoop();
+}
+window.addEventListener("resize",()=>{if(game.arcadeUnlocked)fitCanvas()});
+
+/* Supabase account, cloud save, and leaderboard */
+function setAuthMessage(message,isError=false){
+  $("authMessage").textContent=message;$("authMessage").style.color=isError?"#ff9bbe":"#c4cbe5";
+}
+function setAuthUI(user){
+  const signedIn=Boolean(user);$("authForm").hidden=signedIn;$("signedInPanel").hidden=!signedIn;
+  if(user){
+    const name=user.user_metadata?.username||user.email||"Player";
+    $("accountStatus").textContent=`Signed in as ${name}. Cloud saving is on.`;
+  }
+}
+function usernameFromUser(user){return user?.user_metadata?.username||user?.email||"Player"}
+function queueCloudSave(){
+  if(!cloudUser||!cloudReady||cloudSaveTimer)return;
+  cloudSaveTimer=setTimeout(()=>{cloudSaveTimer=0;saveCloudData()},1200);
+}
+async function saveCloudData(){
+  if(!cloudUser||!cloudReady||cloudBusy)return;
+  cloudBusy=true;
+  const user=cloudUser;
+  try{
+    const payload=JSON.parse(JSON.stringify(game));
+    const {error}=await supabaseClient.from("game_saves").upsert(
+      {user_id:user.id,save_data:payload},{onConflict:"user_id"}
+    );
+    if(error)throw error;
+    $("saveStatus").textContent="Progress saved in this browser and to your account.";
+    const candidate=Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Math.max(0,game.clicks)));
+    if(candidate>leaderboardBest){
+      const {error:scoreError}=await supabaseClient.from("game_profiles").update({score:candidate}).eq("id",user.id);
+      if(scoreError)throw scoreError;
+      leaderboardBest=candidate;refreshLeaderboard();
+    }
+  }catch(error){
+    $("saveStatus").textContent="Local save is available; cloud save failed. Check your connection and database setup.";
+    console.error("Cloud save error:",error);
+  }finally{
+    cloudBusy=false;
+    if(cloudUser&&cloudReady&&JSON.stringify(game)!==JSON.stringify(lastCloudSnapshot))queueCloudSave();
+  }
+}
+let lastCloudSnapshot="";
+async function loadAccountData(user){
+  cloudUser=user;cloudReady=false;leaderboardBest=0;setAuthUI(user);
+  setAuthMessage("Loading your online progress…");
+  try{
+    const {data:profile,error:profileError}=await supabaseClient.from("game_profiles").select("username,score").eq("id",user.id).maybeSingle();
+    if(profileError)throw profileError;
+    leaderboardBest=Number(profile?.score)||0;
+    const {data:saveRow,error:saveError}=await supabaseClient.from("game_saves").select("save_data").eq("user_id",user.id).maybeSingle();
+    if(saveError)throw saveError;
+    if(saveRow?.save_data&&typeof saveRow.save_data==="object"){
+      applyGameSave(saveRow.save_data);
+      localStorage.setItem(SAVE_KEY,JSON.stringify(game));
+    }
+    cloudReady=true;lastCloudSnapshot=JSON.stringify(game);refresh();
+    if(game.arcadeUnlocked)startArena();
+    if(game.clicks>leaderboardBest)queueCloudSave();
+    setAuthMessage(`Signed in as ${profile?.username||usernameFromUser(user)}. Progress syncs to your account.`);
+    await refreshLeaderboard();
+  }catch(error){
+    cloudReady=false;setAuthMessage("Could not load account data. Check the Supabase tables and access policies.",true);
+    console.error("Account load error:",error);
+  }
+}
+async function handleAuthSession(session){
+  const user=session?.user||null;
+  if(!user){
+    cloudUser=null;cloudReady=false;leaderboardBest=0;setAuthUI(null);
+    setAuthMessage("Not signed in. Progress saves in this browser only.");return;
+  }
+  if(cloudUser?.id===user.id&&cloudReady){setAuthUI(user);return}
+  await loadAccountData(user);
+}
+async function refreshLeaderboard(){
+  const list=$("leaderboardList");list.replaceChildren(element("li","Loading leaderboard…"));
+  try{
+    const {data,error}=await supabaseClient.from("game_profiles").select("username,score").order("score",{ascending:false}).limit(10);
+    if(error)throw error;
+    list.replaceChildren();
+    if(!data?.length){list.append(element("li","No players yet. Create an account to be first!"));return}
+    data.forEach((player,index)=>{
+      const row=element("li"),name=element("span",`${index+1}. ${player.username}`),score=element("span",fmt(player.score));
+      row.append(name,score);list.append(row);
+    });
+  }catch(error){
+    list.replaceChildren(element("li","Leaderboard could not load. Check the Supabase table permissions."));
+    console.error("Leaderboard error:",error);
+  }
+}
+function authFormValues(){
+  return {
+    username:$("authUsername").value.trim(),
+    email:$("authEmail").value.trim(),
+    password:$("authPassword").value
+  };
+}
+$("signUpButton").addEventListener("click",async()=>{
+  if(authBusy)return;
+  const {username,email,password}=authFormValues();
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){setAuthMessage("Choose a username of 3–20 letters, numbers, or underscores.",true);return}
+  if(!email||!$("authEmail").checkValidity()){setAuthMessage("Enter a valid email address.",true);return}
+  if(!password){setAuthMessage("Enter a password.",true);return}
+  authBusy=true;$("signUpButton").disabled=true;$("signInButton").disabled=true;setAuthMessage("Creating your account…");
+  try{
+    const redirectTo=window.location.href.split(/[?#]/)[0];
+    const {data,error}=await supabaseClient.auth.signUp({
+      email,password,options:{data:{username},emailRedirectTo:redirectTo}
+    });
+    if(error)throw error;
+    if(data.session){
+      setAuthMessage("Account created and signed in. Your progress is syncing.");
+      await handleAuthSession(data.session);
+    }else{
+      setAuthMessage("Account created. Check your email to confirm, then return here and sign in.");
+    }
+  }catch(error){setAuthMessage(error.message||"Sign-up failed. Check your details and try again.",true)}
+  finally{authBusy=false;$("signUpButton").disabled=false;$("signInButton").disabled=false}
+});
+$("signInButton").addEventListener("click",async()=>{
+  if(authBusy)return;
+  const {email,password}=authFormValues();
+  if(!email||!$("authEmail").checkValidity()){setAuthMessage("Enter the email address for your account.",true);return}
+  if(!password){setAuthMessage("Enter your password.",true);return}
+  authBusy=true;$("signUpButton").disabled=true;$("signInButton").disabled=true;setAuthMessage("Signing in…");
+  try{
+    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+    if(error)throw error;await handleAuthSession(data.session);
+  }catch(error){setAuthMessage(error.message||"Sign-in failed. Check your email and password.",true)}
+  finally{authBusy=false;$("signUpButton").disabled=false;$("signInButton").disabled=false}
+});
+$("signOutButton").addEventListener("click",async()=>{
+  $("signOutButton").disabled=true;
+  try{
+    const {error}=await supabaseClient.auth.signOut();if(error)throw error;
+    setAuthMessage("Signed out. Progress remains saved in this browser.");
+  }catch(error){setAuthMessage(error.message||"Sign-out failed.",true)}
+  finally{$("signOutButton").disabled=false}
+});
+$("refreshLeaderboard").addEventListener("click",refreshLeaderboard);
+supabaseClient.auth.onAuthStateChange((_event,session)=>{
+  setTimeout(()=>handleAuthSession(session),0);
+});
+
+loadSettings();loadGame();refresh();updateSettingsUI();syncMusicVolume();refreshLeaderboard();
+setInterval(()=>{
+  const idle=currentPowers().idle;if(idle>0)awardClicks(idle/10);
+},100);
+setInterval(()=>{if(!document.hidden)renderPotions()},1000);
+setInterval(()=>{if(!document.hidden)refreshLeaderboard()},30000);
+</script>
+</body>
+</html>
